@@ -128,7 +128,7 @@ footer{background:#0b1220;color:#fff;padding:48px 0 22px}.footer-grid{display:gr
 </main>
 <footer><div class="wrap"><div class="footer-grid"><div><a class="brand" href="#"><span class="brandmark">A</span><span style="color:white">Auto <span>Hub</span></span></a><p>Your trusted destination to discover, buy and sell cars. Explore a smarter car marketplace built around transparency and convenience.</p></div><div><h4>Explore</h4><a href="#cars">Buy a Car</a><a href="#auction">Live Auction</a><a href="#services">OCB Booking</a><a href="#services">Touch & Buy</a></div><div><h4>Quick links</h4><a href="#sell">Sell Your Car</a><a href="#" onclick="openLogin();return false">Customer Login</a><a href="#" onclick="toast('Contact details will be added by admin.');return false">Contact Auto Hub</a></div></div><div class="copyright">© <span id="year"></span> Auto Hub. All rights reserved.</div></div></footer>
 <div class="market-detail" id="marketDetail" aria-hidden="true"><div class="market-detail-head"><button type="button" onclick="closeMarketDetail()" aria-label="Back">‹</button><strong>Car Details</strong></div><div class="market-detail-content" id="marketDetailContent"></div><div class="market-detail-cta"><a class="btn primary" id="marketWhatsApp" href="#" target="_blank" rel="noopener">Enquire on WhatsApp</a></div></div>
-<div class="modal" id="loginModal" role="dialog" aria-modal="true" aria-labelledby="loginTitle"><div class="modal-card"><button class="close" aria-label="Close" onclick="closeLogin()">×</button><h2 id="loginTitle">Welcome to Auto Hub</h2><p id="loginSubtitle">Sign in to access your customer account.</p><form id="loginForm"><input type="tel" required pattern="[0-9]{10}" maxlength="10" placeholder="Mobile number"><input type="password" required minlength="6" placeholder="Password"><button class="btn primary" type="submit">Continue</button></form><div class="notice">Login and account security will be connected to the separate Auto Hub Firebase project before launch. Browsing and Sell Your Car enquiries remain available without login.</div></div></div>
+<div class="modal" id="loginModal" role="dialog" aria-modal="true" aria-labelledby="loginTitle"><div class="modal-card"><button class="close" aria-label="Close" onclick="closeLogin()">×</button><h2 id="loginTitle">Welcome to Auto Hub</h2><p id="loginSubtitle">Sign in with your mobile number and password.</p><form id="loginForm"><input id="customerName" type="text" minlength="2" maxlength="60" placeholder="Full name" autocomplete="name" style="display:none"><input id="customerMobile" type="tel" required pattern="[0-9]{10}" maxlength="10" inputmode="numeric" placeholder="10-digit mobile number" autocomplete="tel"><input id="customerPassword" type="password" required minlength="6" maxlength="64" placeholder="Password (minimum 6 characters)" autocomplete="current-password"><button class="btn primary" id="customerSubmit" type="submit">Sign in</button></form><p id="customerAuthMessage" class="hint" role="status" aria-live="polite"></p><p style="margin:12px 0 0"><button type="button" id="customerModeToggle" class="btn" style="background:#edf2f7;color:#182230">New customer? Create account</button></p><div id="customerAccountBox" class="notice" style="display:none"><strong id="customerWelcome"></strong><p>Your Auto Hub customer account is active.</p><button type="button" id="customerLogout" class="btn" style="background:#182230">Log out</button></div><div class="notice">Your account is secured through the separate Auto Hub Firebase project. Browsing and Sell Your Car enquiries remain available without login.</div></div></div>
 <div class="toast" id="toast"></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -223,6 +223,58 @@ document.getElementById('sellForm').addEventListener('submit',async e=>{
  }catch(err){console.error('Sell enquiry error:',err);toast('Could not submit yet. Please try again later or contact Auto Hub.');}
  finally{submit.disabled=false;submit.textContent='Submit Sell Enquiry →';}
 });
-document.getElementById('loginForm').addEventListener('submit',e=>{e.preventDefault();toast('Customer login will be enabled after Firebase setup.');});
+let customerRegisterMode=false;
+function customerAuthMessage(message,isError=false){const el=document.getElementById('customerAuthMessage');el.textContent=message;el.style.color=isError?'#b42318':'#067647';}
+function setCustomerMode(register){
+ customerRegisterMode=register;
+ const name=document.getElementById('customerName'),password=document.getElementById('customerPassword'),submit=document.getElementById('customerSubmit'),toggle=document.getElementById('customerModeToggle');
+ name.style.display=register?'block':'none';name.required=register;
+ password.autocomplete=register?'new-password':'current-password';
+ submit.textContent=register?'Create account':'Sign in';
+ toggle.textContent=register?'Already registered? Sign in':'New customer? Create account';
+ customerAuthMessage('');
+}
+document.getElementById('customerModeToggle').addEventListener('click',()=>setCustomerMode(!customerRegisterMode));
+document.getElementById('loginForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const mobile=document.getElementById('customerMobile').value.trim();
+ const password=document.getElementById('customerPassword').value;
+ const name=document.getElementById('customerName').value.trim();
+ if(!/^[0-9]{10}$/.test(mobile)){customerAuthMessage('Enter a valid 10-digit mobile number.',true);return;}
+ if(password.length<6){customerAuthMessage('Password must be at least 6 characters.',true);return;}
+ if(customerRegisterMode&&name.length<2){customerAuthMessage('Enter your full name.',true);return;}
+ if(!window.autoHubAuth||!window.autoHubDb){customerAuthMessage('Firebase is not connected. Please refresh and try again.',true);return;}
+ const button=document.getElementById('customerSubmit');button.disabled=true;customerAuthMessage(customerRegisterMode?'Creating your account…':'Signing in…');
+ const authEmail='+91'+mobile+'@accounts.autohub.in';
+ try{
+  if(customerRegisterMode){
+   const credential=await window.autoHubAuth.createUserWithEmailAndPassword(authEmail,password);
+   await window.autoHubDb.collection('users').doc(credential.user.uid).set({name,mobile,role:'customer',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+   customerAuthMessage('Account created successfully. You are signed in.');
+  }else{
+   const credential=await window.autoHubAuth.signInWithEmailAndPassword(authEmail,password);
+   const profile=await window.autoHubDb.collection('users').doc(credential.user.uid).get();
+   if(!profile.exists||profile.data().role!=='customer'){await window.autoHubAuth.signOut();throw new Error('Customer profile was not found. Please contact Auto Hub support.');}
+   customerAuthMessage('Signed in successfully.');
+  }
+ }catch(err){
+  console.error('Customer authentication error:',err);
+  const messages={'auth/email-already-in-use':'This mobile number is already registered. Please sign in.','auth/invalid-credential':'Mobile number or password is incorrect.','auth/weak-password':'Choose a stronger password.','auth/too-many-requests':'Too many attempts. Please wait and try again.','auth/network-request-failed':'Network issue. Check your internet and try again.'};
+  customerAuthMessage(messages[err.code]||err.message||'Could not complete sign in.',true);
+ }finally{button.disabled=false;}
+});
+window.autoHubAuth.onAuthStateChanged(async user=>{
+ const form=document.getElementById('loginForm'),box=document.getElementById('customerAccountBox'),toggle=document.getElementById('customerModeToggle');
+ if(!user){form.style.display='';box.style.display='none';toggle.style.display='';return;}
+ if(user.uid==='GH45klnm5ddK3fg4ljrkfGdKt9O2'){return;}
+ try{
+  const profile=await window.autoHubDb.collection('users').doc(user.uid).get();
+  if(!profile.exists||profile.data().role!=='customer')return;
+  const p=profile.data();document.getElementById('customerWelcome').textContent='Welcome, '+(p.name||'Auto Hub customer');
+  form.style.display='none';toggle.style.display='none';box.style.display='block';
+ }catch(err){console.error('Customer profile load failed:',err);}
+});
+document.getElementById('customerLogout').addEventListener('click',async()=>{try{await window.autoHubAuth.signOut();setCustomerMode(false);customerAuthMessage('You have been logged out.');}catch(err){customerAuthMessage(err.message,true);}});
+
 </script>
 </body></html>
