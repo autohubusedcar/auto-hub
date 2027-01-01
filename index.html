@@ -140,7 +140,7 @@ function marketPhotos(car){return (car.imageUrls&&car.imageUrls.length?car.image
 function renderMarketCars(cars){
  marketFilteredCars=cars.slice();
  document.getElementById('marketCount').textContent=cars.length;
- document.getElementById('liveCount').textContent=cars.length;
+ document.getElementById('touchCount').textContent=cars.length;
  if(!cars.length){marketCards.innerHTML='<div class="empty"><div class="empty-icon">🚘</div><h3>No cars available</h3><p>Try another search or filter.</p></div>';return;}
  marketCards.innerHTML='';
  cars.forEach(car=>{
