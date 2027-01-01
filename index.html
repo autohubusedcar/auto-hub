@@ -95,10 +95,12 @@ footer{background:#0b1220;color:#fff;padding:48px 0 22px}.footer-grid{display:gr
   <form class="market-search" id="marketSearchForm"><span style="font-size:21px">⌕</span><input id="marketSearchText" placeholder="Search for car, make, model" aria-label="Search for car, make, model"></form>
  </div></div>
  <div class="wrap">
-  <div class="market-tabs"><button class="active" type="button" data-market-tab="live">Live <small id="liveCount">0</small></button><button type="button" data-market-tab="ocb">OCB <small>0</small></button><button type="button" data-market-tab="touch">Touch &amp; Buy <small>0</small></button></div>
+  <div class="market-tabs"><button class="active" type="button" data-market-tab="live">Live Auction <small id="liveCount">0</small></button><button type="button" data-market-tab="ocb">OCB <small id="ocbCount">0</small></button><button type="button" data-market-tab="touch">Touch &amp; Buy <small id="touchCount">0</small></button></div>
   <div class="market-tools"><button class="market-chip" type="button" onclick="openMarketFilters()">⚑ Filter</button><button class="market-chip active" type="button" onclick="sortMarketCars()">↕ Default</button><button class="market-chip" type="button" onclick="setMarketBudget('premium')">Premium car ×</button><button class="market-chip" type="button" onclick="setMarketBudget('under10')">Under ₹10 lakh</button></div>
   <div class="market-results-title">Available Results (<span id="marketCount">0</span>)</div>
-  <div id="marketCards"><div class="empty"><div class="empty-icon">🚘</div><h3>Loading cars…</h3></div></div>
+  <div id="marketCards" hidden><div class="empty"><div class="empty-icon">🚘</div><h3>Loading cars…</h3></div></div>
+  <div id="auctionCards"><div class="empty"><div class="empty-icon">🔨</div><h3>Loading live auctions…</h3></div></div>
+  <div id="ocbCards" hidden><div class="empty"><div class="empty-icon">🚗</div><h3>Loading OCB cars…</h3></div></div>
  </div>
 </section>
 <div class="wrap"><form class="searchbox" id="searchForm"><div class="field"><label>Search by brand or model</label><input id="searchText" placeholder="e.g. Hyundai Creta"></div><div class="field"><label>Body type</label><select id="bodyType"><option value="">All body types</option><option>SUV</option><option>Hatchback</option><option>Sedan</option><option>Luxury</option><option>MUV</option></select></div><div class="field"><label>Budget</label><select id="budget"><option value="">Any budget</option><option>Under ₹5 lakh</option><option>₹5–10 lakh</option><option>₹10–20 lakh</option><option>₹20–40 lakh</option><option>Above ₹40 lakh</option></select></div><button class="btn primary" type="submit">Search Cars&nbsp;⌕</button></form></div>
@@ -122,11 +124,11 @@ footer{background:#0b1220;color:#fff;padding:48px 0 22px}.footer-grid{display:gr
 </main>
 <footer><div class="wrap"><div class="footer-grid"><div><a class="brand" href="#"><span class="brandmark">A</span><span style="color:white">Auto <span>Hub</span></span></a><p>Your trusted destination to discover, buy and sell cars. Explore a smarter car marketplace built around transparency and convenience.</p></div><div><h4>Explore</h4><a href="#cars">Buy a Car</a><a href="#auction">Live Auction</a><a href="#services">OCB Booking</a><a href="#services">Touch & Buy</a></div><div><h4>Quick links</h4><a href="#sell">Sell Your Car</a><a href="#" onclick="openLogin();return false">Customer Login</a><a href="#" onclick="toast('Contact details will be added by admin.');return false">Contact Auto Hub</a></div></div><div class="copyright">© <span id="year"></span> Auto Hub. All rights reserved.</div></div></footer>
 <div class="market-detail" id="marketDetail" aria-hidden="true"><div class="market-detail-head"><button type="button" onclick="closeMarketDetail()" aria-label="Back">‹</button><strong>Car Details</strong></div><div class="market-detail-content" id="marketDetailContent"></div><div class="market-detail-cta"><a class="btn primary" id="marketWhatsApp" href="#" target="_blank" rel="noopener">Enquire on WhatsApp</a></div></div>
-<div class="modal" id="loginModal" role="dialog" aria-modal="true" aria-labelledby="loginTitle"><div class="modal-card"><button class="close" aria-label="Close" onclick="closeLogin()">×</button><h2 id="loginTitle">Welcome to Auto Hub</h2><p id="loginSubtitle">Sign in with your mobile number and password.</p><form id="loginForm"><input id="customerName" type="text" minlength="2" maxlength="60" placeholder="Full name" autocomplete="name" style="display:none"><input id="customerMobile" type="tel" required pattern="[0-9]{10}" maxlength="10" inputmode="numeric" placeholder="10-digit mobile number" autocomplete="tel"><input id="customerPassword" type="password" required minlength="6" maxlength="64" placeholder="Password (minimum 6 characters)" autocomplete="current-password"><button class="btn primary" id="customerSubmit" type="submit">Sign in</button></form><p id="customerAuthMessage" class="hint" role="status" aria-live="polite"></p><p style="margin:12px 0 0"><button type="button" id="customerModeToggle" class="btn" style="background:#edf2f7;color:#182230">New customer? Create account</button></p><div id="customerAccountBox" class="notice" style="display:none"><strong id="customerWelcome"></strong><p>Your Auto Hub customer account is active.</p><button type="button" id="customerLogout" class="btn" style="background:#182230">Log out</button></div><div class="notice">Your account is secured through the separate Auto Hub Firebase project. Browsing and Sell Your Car enquiries remain available without login.</div></div></div>
+<div class="modal" id="loginModal" role="dialog" aria-modal="true" aria-labelledby="loginTitle"><div class="modal-card"><button class="close" aria-label="Close" onclick="closeLogin()">×</button><h2 id="loginTitle">Welcome to Auto Hub</h2><p id="loginSubtitle">Sign in with your mobile number and password.</p><form id="loginForm"><input id="customerName" type="text" minlength="2" maxlength="60" placeholder="Full name" autocomplete="name" style="display:none"><input id="customerMobile" type="tel" required pattern="[0-9]{10}" maxlength="10" inputmode="numeric" placeholder="10-digit mobile number" autocomplete="tel"><input id="customerPassword" type="password" required minlength="6" maxlength="64" placeholder="Password (minimum 6 characters)" autocomplete="current-password"><button class="btn primary" id="customerSubmit" type="submit">Sign in</button></form><p id="customerAuthMessage" class="hint" role="status" aria-live="polite"></p><p style="margin:12px 0 0"><button type="button" id="customerModeToggle" class="btn" style="background:#edf2f7;color:#182230">New customer? Create account</button></p><div id="customerAccountBox" class="notice" style="display:none"><strong id="customerWelcome"></strong><p>Your Auto Hub customer account is active.</p><div id="customerMyCars" style="margin:14px 0"><strong>My Cars</strong><p>Loading your won cars…</p></div><button type="button" id="customerLogout" class="btn" style="background:#182230">Log out</button></div><div class="notice">Your account is secured through the separate Auto Hub Firebase project. Browsing and Sell Your Car enquiries remain available without login.</div></div></div>
 <div class="toast" id="toast"></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script>
 const modal=document.getElementById('loginModal');function openLogin(label){modal.classList.add('open');document.getElementById('loginSubtitle').textContent=label?'Sign in to continue to '+label+'.':'Sign in to access your customer account.'}function closeLogin(){modal.classList.remove('open')}modal.addEventListener('click',e=>{if(e.target===modal)closeLogin()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLogin()});
@@ -175,7 +177,58 @@ function setMarketBudget(type){let cars=allPublishedCars;if(type==='premium')car
 function openMarketFilters(){const body=prompt('Filter by body type: SUV, Sedan, Hatchback, MUV, or leave blank for all.');if(body===null)return;renderMarketCars(body.trim()?allPublishedCars.filter(c=>String(c.bodyType||'').toLowerCase()===body.trim().toLowerCase()):allPublishedCars);}
 document.getElementById('marketSearchForm').addEventListener('submit',e=>e.preventDefault());
 document.getElementById('marketSearchText').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();renderMarketCars(allPublishedCars.filter(c=>(String(c.brand||'')+' '+String(c.model||'')).toLowerCase().includes(q)));});
-document.querySelectorAll('[data-market-tab]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-market-tab]').forEach(b=>b.classList.remove('active'));btn.classList.add('active');if(btn.dataset.marketTab==='live'){renderMarketCars(allPublishedCars);}else{toast(btn.dataset.marketTab==='ocb'?'OCB listings are coming soon.':'Touch & Buy listings are coming soon.');}}));
+document.querySelectorAll('[data-market-tab]').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('[data-market-tab]').forEach(b=>b.classList.remove('active'));btn.classList.add('active');const tab=btn.dataset.marketTab;document.getElementById('marketCards').hidden=tab!=='touch';document.getElementById('auctionCards').hidden=tab!=='live';document.getElementById('ocbCards').hidden=tab!=='ocb';if(tab==='touch')renderMarketCars(allPublishedCars);}));
+let liveAuctionItems=[],ocbAuctionItems=[];
+function formatRupees(value){return '₹'+Number(value||0).toLocaleString('en-IN');}
+function auctionPhoto(item){return marketPhotos(item)[0]||'';}
+function renderAuctionCards(){
+ const root=document.getElementById('auctionCards');document.getElementById('liveCount').textContent=liveAuctionItems.length;
+ if(!liveAuctionItems.length){root.innerHTML='<div class="empty"><div class="empty-icon">🔨</div><h3>No live auctions right now</h3><p>New auctions will appear here when Auto Hub publishes them.</p></div>';return;}
+ root.innerHTML=liveAuctionItems.map(a=>{const photo=auctionPhoto(a),current=Number(a.currentBid||a.startingBid||0);return '<article class="market-card"><div class="market-card-main">'+(photo?'<img class="market-card-photo" src="'+safeText(photo)+'" alt="'+safeText(a.brand)+' '+safeText(a.model)+'">':'<div class="service-icon">🚘</div>')+'<div class="market-card-info"><span class="pill" style="background:#fff0e5;color:#a34400">LIVE AUCTION</span><h3>'+safeText(a.brand)+' '+safeText(a.model)+'</h3><p>'+safeText(a.year||'')+' · '+safeText(a.city||'')+' · '+safeText(a.kilometres||0)+' km</p><strong>Highest bid: '+formatRupees(current)+'</strong><p>'+Number(a.bidCount||0)+' bids · <span class="auction-countdown" data-end="'+(a.endAt&&a.endAt.toMillis?a.endAt.toMillis():0)+'">Calculating…</span></p><button type="button" class="btn primary" data-auction-bid="'+safeText(a.id)+'">Place Bid (min. +₹2,000)</button></div></div></article>';}).join('');
+}
+function renderOcbCards(){
+ const root=document.getElementById('ocbCards');document.getElementById('ocbCount').textContent=ocbAuctionItems.length;
+ if(!ocbAuctionItems.length){root.innerHTML='<div class="empty"><div class="empty-icon">🚗</div><h3>No OCB cars available</h3><p>Check again when new cars are added.</p></div>';return;}
+ root.innerHTML=ocbAuctionItems.map(a=>{const photo=auctionPhoto(a);return '<article class="market-card"><div class="market-card-main">'+(photo?'<img class="market-card-photo" src="'+safeText(photo)+'" alt="'+safeText(a.brand)+' '+safeText(a.model)+'">':'<div class="service-icon">🚘</div>')+'<div class="market-card-info"><span class="pill" style="background:#e8f5ed;color:#087443">OCB AVAILABLE</span><h3>'+safeText(a.brand)+' '+safeText(a.model)+'</h3><p>'+safeText(a.year||'')+' · '+safeText(a.city||'')+' · '+safeText(a.kilometres||0)+' km</p><strong>OCB Price: '+formatRupees(a.startingBid||a.price||0)+'</strong><p>Submit a booking request. Auto Hub will contact you to confirm availability and next steps.</p><button type="button" class="btn primary" data-ocb-book="'+safeText(a.id)+'">Request OCB Booking</button></div></div></article>';}).join('');
+}
+function updateAuctionCountdowns(){
+ document.querySelectorAll('.auction-countdown').forEach(el=>{const end=Number(el.dataset.end||0),left=end-Date.now();if(!end){el.textContent='End time unavailable';return;}if(left<=0){el.textContent='Closing…';return;}const total=Math.floor(left/1000),m=Math.floor(total/60),s=total%60;el.textContent='Ends in '+m+'m '+String(s).padStart(2,'0')+'s';});
+}
+if(window.autoHubDb){
+ window.autoHubDb.collection('auctions').onSnapshot(snapshot=>{
+  const all=snapshot.docs.map(doc=>({id:doc.id,...doc.data()}));
+  liveAuctionItems=all.filter(a=>a.status==='live');ocbAuctionItems=all.filter(a=>a.status==='ocb');
+  renderAuctionCards();renderOcbCards();
+ },err=>{console.error('Auction listings load failed',err);document.getElementById('auctionCards').innerHTML='<div class="empty"><h3>Live auctions are temporarily unavailable</h3><p>Please try again shortly.</p></div>';});
+}
+setInterval(updateAuctionCountdowns,1000);
+document.getElementById('auctionCards').addEventListener('click',async e=>{
+ const button=e.target.closest('[data-auction-bid]');if(!button)return;
+ const user=window.autoHubAuth&&window.autoHubAuth.currentUser;if(!user){openLogin('Live Auction bidding');return;}
+ const auction=liveAuctionItems.find(a=>a.id===button.dataset.auctionBid);if(!auction)return;
+ const minimum=Number(auction.currentBid||auction.startingBid||0)+2000;
+ const raw=prompt('Enter your bid amount in ₹. Minimum next bid: '+minimum.toLocaleString('en-IN'));
+ if(raw===null)return;const amount=Number(String(raw).replace(/[, ]/g,''));
+ if(!Number.isSafeInteger(amount)||amount<minimum){toast('Enter a valid bid of at least '+formatRupees(minimum)+'.');return;}
+ button.disabled=true;button.textContent='Submitting bid…';
+ try{const callable=firebase.app().functions('asia-south1').httpsCallable('placeBid');await callable({auctionId:auction.id,amount});toast('Your bid was submitted successfully.');}
+ catch(err){console.error('Bid failed',err);toast(err.message||'Bid could not be submitted. Please try again.');}
+ finally{button.disabled=false;button.textContent='Place Bid (min. +₹2,000)';}
+});
+document.getElementById('ocbCards').addEventListener('click',async e=>{
+ const button=e.target.closest('[data-ocb-book]');if(!button)return;
+ const user=window.autoHubAuth&&window.autoHubAuth.currentUser;if(!user){openLogin('OCB booking');return;}
+ const item=ocbAuctionItems.find(a=>a.id===button.dataset.ocbBook);if(!item)return;
+ if(!confirm('Send an OCB booking request for '+(item.brand||'')+' '+(item.model||'')+'?'))return;
+ button.disabled=true;button.textContent='Sending request…';
+ try{
+  const profile=await window.autoHubDb.collection('users').doc(user.uid).get();
+  if(!profile.exists||profile.data().role!=='customer')throw new Error('Please sign in with a customer account.');
+  await window.autoHubDb.collection('ocb_bookings').add({customerUid:user.uid,customerName:String(profile.data().name||'Customer'),customerMobile:String(profile.data().mobile||''),auctionId:item.id,brand:String(item.brand||''),model:String(item.model||''),status:'pending',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  toast('OCB booking request sent. Auto Hub will contact you.');
+ }catch(err){console.error('OCB booking failed',err);toast(err.message||'Could not send booking request.');}
+ finally{button.disabled=false;button.textContent='Request OCB Booking';}
+});
 const carsGrid=document.getElementById('carsGrid');
 let allPublishedCars=[];
 if(window.autoHubDb){window.autoHubDb.collection('cars').where('status','==','published').onSnapshot(snapshot=>{
@@ -257,8 +310,10 @@ document.getElementById('loginForm').addEventListener('submit',async e=>{
   customerAuthMessage(messages[err.code]||err.message||'Could not complete sign in.',true);
  }finally{button.disabled=false;}
 });
+let stopMyCars=null;
 window.autoHubAuth.onAuthStateChanged(async user=>{
- const form=document.getElementById('loginForm'),box=document.getElementById('customerAccountBox'),toggle=document.getElementById('customerModeToggle');
+ const form=document.getElementById('loginForm'),box=document.getElementById('customerAccountBox'),toggle=document.getElementById('customerModeToggle'),myCars=document.getElementById('customerMyCars');
+ if(stopMyCars){stopMyCars();stopMyCars=null;}
  if(!user){form.style.display='';box.style.display='none';toggle.style.display='';return;}
  if(user.uid==='GH45klnm5ddK3fg4ljrkfGdKt9O2'){return;}
  try{
@@ -266,6 +321,10 @@ window.autoHubAuth.onAuthStateChanged(async user=>{
   if(!profile.exists||profile.data().role!=='customer')return;
   const p=profile.data();document.getElementById('customerWelcome').textContent='Welcome, '+(p.name||'Auto Hub customer');
   form.style.display='none';toggle.style.display='none';box.style.display='block';
+  stopMyCars=window.autoHubDb.collection('users').doc(user.uid).collection('my_cars').onSnapshot(snapshot=>{
+   if(snapshot.empty){myCars.innerHTML='<strong>My Cars</strong><p>No auction wins yet. Your won cars will appear here.</p>';return;}
+   myCars.innerHTML='<strong>My Cars</strong>'+snapshot.docs.map(doc=>{const car=doc.data();return '<div style="border:1px solid #dce2ea;border-radius:10px;padding:10px;margin-top:8px"><b>'+safeText(car.brand)+' '+safeText(car.model)+'</b><p style="margin:4px 0">Winning bid: '+formatRupees(car.winningBid)+' · '+safeText(car.status||'won')+'</p></div>';}).join('');
+  },err=>{console.error('My Cars load failed',err);myCars.innerHTML='<strong>My Cars</strong><p>Could not load your cars right now.</p>';});
  }catch(err){console.error('Customer profile load failed:',err);}
 });
 document.getElementById('customerLogout').addEventListener('click',async()=>{try{await window.autoHubAuth.signOut();setCustomerMode(false);customerAuthMessage('You have been logged out.');}catch(err){customerAuthMessage(err.message,true);}});
