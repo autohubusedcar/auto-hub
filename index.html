@@ -56,23 +56,32 @@ footer{background:#0b1220;color:#fff;padding:48px 0 22px}.footer-grid{display:gr
 <div class="toast" id="toast"></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script>
 const modal=document.getElementById('loginModal');function openLogin(label){modal.classList.add('open');document.getElementById('loginSubtitle').textContent=label?'Sign in to continue to '+label+'.':'Sign in to access your customer account.'}function closeLogin(){modal.classList.remove('open')}modal.addEventListener('click',e=>{if(e.target===modal)closeLogin()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLogin()});
 let toastTimer;function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),3000)}
 document.getElementById('year').textContent=new Date().getFullYear();
 const carsGrid=document.getElementById('carsGrid');
+let allPublishedCars=[];
 if(window.autoHubDb){window.autoHubDb.collection('cars').where('status','==','published').onSnapshot(snapshot=>{
- if(snapshot.empty){carsGrid.innerHTML='<div class="empty" style="grid-column:1/-1"><div class="empty-icon">🚘</div><h3>Our car collection is getting ready</h3><p>Verified car listings will appear here once they are added by the Auto Hub admin.</p></div>';return;}
- carsGrid.innerHTML='';
- snapshot.forEach(doc=>{const car=doc.data(),card=document.createElement('article');card.className='service';
- const image=car.imageUrl?'<img src="'+String(car.imageUrl).replace(/["<>]/g,'')+'" alt="Car listing" style="width:100%;height:155px;object-fit:cover;border-radius:12px;margin-bottom:13px">':'<div class="service-icon">🚘</div>';
- card.innerHTML=image+'<h3>'+safeText(car.brand)+' '+safeText(car.model)+'</h3><p>'+safeText(car.year)+' · '+safeText(car.city)+'<br>'+safeText(car.kilometres)+' km · '+safeText(car.fuel||'')+' · '+safeText(car.transmission||'')+'</p><strong style="display:block;margin:10px 0">₹'+Number(car.price||0).toLocaleString('en-IN')+'</strong><a href="https://wa.me/?text='+encodeURIComponent('Hi Auto Hub, I am interested in '+(car.brand||'')+' '+(car.model||''))+'" target="_blank" rel="noopener">Enquire on WhatsApp →</a>';
- carsGrid.appendChild(card);});
-},err=>{console.error('Car listings load failed',err);});}
+ allPublishedCars=snapshot.docs.map(doc=>({id:doc.id,...doc.data()}));renderCars(allPublishedCars);
+},err=>{console.error('Car listings load failed',err);carsGrid.innerHTML='<div class="empty" style="grid-column:1/-1"><h3>Car listings are temporarily unavailable</h3><p>Please try again shortly.</p></div>';});}
 function safeText(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-document.getElementById('searchForm').addEventListener('submit',e=>{e.preventDefault();toast('Search will show verified cars once listings are published by admin.')});
+function renderCars(cars){
+ if(!cars.length){carsGrid.innerHTML='<div class="empty" style="grid-column:1/-1"><div class="empty-icon">🚘</div><h3>No matching cars found</h3><p>Try changing your search or check back for new listings.</p></div>';return;}
+ carsGrid.innerHTML='';
+ cars.forEach(car=>{const card=document.createElement('article');card.className='service';const photos=(car.imageUrls&&car.imageUrls.length?car.imageUrls:(car.imageUrl?[car.imageUrl]:[]));const image=photos.length?'<img src="'+safeText(photos[0])+'" alt="'+safeText(car.brand)+' '+safeText(car.model)+'" style="width:100%;height:155px;object-fit:cover;border-radius:12px;margin-bottom:13px">':'<div class="service-icon">🚘</div>';
+ const photoCount=photos.length>1?'<div class="hint">'+photos.length+' photos available</div>':'';
+ card.innerHTML=image+'<h3>'+safeText(car.brand)+' '+safeText(car.model)+'</h3><p>'+safeText(car.year)+' · '+safeText(car.city)+'<br>'+Number(car.kilometres||0).toLocaleString('en-IN')+' km · '+safeText(car.fuel||'')+' · '+safeText(car.transmission||'')+'<br>'+safeText(car.ownership||'')+' · '+safeText(car.bodyType||'')+'</p><strong style="display:block;margin:10px 0">₹'+Number(car.price||0).toLocaleString('en-IN')+'</strong>'+photoCount+'<p>'+safeText(car.description||'')+'</p><a href="https://wa.me/?text='+encodeURIComponent('Hi Auto Hub, I am interested in '+(car.brand||'')+' '+(car.model||'')+' listed for ₹'+(car.price||''))+'" target="_blank" rel="noopener">Enquire on WhatsApp →</a>';
+ carsGrid.appendChild(card);});
+}
+document.getElementById('searchForm').addEventListener('submit',e=>{
+ e.preventDefault();const q=document.getElementById('searchText').value.trim().toLowerCase(),body=document.getElementById('bodyType').value,budget=document.getElementById('budget').value;
+ const limits={'Under ₹5 lakh':[0,500000],'₹5–10 lakh':[500000,1000000],'₹10–20 lakh':[1000000,2000000],'₹20–40 lakh':[2000000,4000000],'Above ₹40 lakh':[4000000,Infinity]};
+ const result=allPublishedCars.filter(car=>(!q||(String(car.brand)+' '+String(car.model)).toLowerCase().includes(q))&&(!body||car.bodyType===body)&&(!budget||(Number(car.price)>=limits[budget][0]&&Number(car.price)<limits[budget][1])));
+ renderCars(result);document.getElementById('cars').scrollIntoView({behavior:'smooth'});
+});
 document.getElementById('sellForm').addEventListener('submit',async e=>{
  e.preventDefault();
  const form=e.currentTarget, data=Object.fromEntries(new FormData(form).entries());
