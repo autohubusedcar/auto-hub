@@ -15,11 +15,11 @@
 <div><label>Brand *</label><input name="brand" required placeholder="Hyundai"></div><div><label>Model / Variant *</label><input name="model" required placeholder="Creta SX"></div><div><label>Year *</label><input name="year" required type="number" min="1980" max="2027"></div>
 <div><label>Price (₹) *</label><input name="price" required type="number" min="1"></div><div><label>Kilometres *</label><input name="km" required type="number" min="0"></div><div><label>City *</label><input name="city" required placeholder="Delhi"></div><div><label>Registration state</label><input name="registrationState" placeholder="DL"></div><div><label>Ownership</label><select name="ownership"><option>1st Owner</option><option>2nd Owner</option><option>3rd Owner</option><option>4th or more</option></select></div>
 <div><label>Body type</label><select name="bodyType"><option>SUV</option><option>Hatchback</option><option>Sedan</option><option>MUV</option><option>Luxury</option></select></div><div><label>Fuel</label><select name="fuel"><option>Petrol</option><option>Diesel</option><option>CNG</option><option>Electric</option><option>Hybrid</option></select></div><div><label>Transmission</label><select name="transmission"><option>Manual</option><option>Automatic</option></select></div><div><label>Colour</label><input name="colour" placeholder="White"></div><div><label>Insurance</label><select name="insurance"><option>Comprehensive</option><option>Third Party</option><option>Expired</option><option>Not available</option></select></div><div><label>Insurance valid till</label><input name="insuranceValidTill" type="date"></div>
-<div class="wide"><label>Upload car photos (up to 10)</label><input id="carPhotos" name="photos" type="file" accept="image/*" multiple><div class="muted">Select clear exterior, interior, dashboard and tyre photos. Maximum 10 images, 5 MB each.</div><div id="photoPreview" class="row" style="justify-content:flex-start;margin-top:10px"></div></div><div class="wide"><label>Car image URL (optional)</label><input name="imageUrl" type="url" placeholder="https://…"></div><div class="wide"><label>Description and features</label><textarea name="description" placeholder="Condition, service history, features, ownership details…"></textarea></div>
+<div class="wide"><label>Car photo URLs (up to 10)</label><textarea name="imageUrls" placeholder="Paste direct https:// image links, one URL per line"></textarea><div class="muted">Use direct image links ending in .jpg, .jpeg, .png or .webp. You can add up to 10 photos. No Firebase Storage upgrade is needed.</div></div><div class="wide"><label>Description and features</label><textarea name="description" placeholder="Condition, service history, features, ownership details…"></textarea></div>
 </div><button style="margin-top:15px" id="publishBtn">Publish car</button><span id="carMessage" class="muted" style="margin-left:10px"></span></form>
 <h2 style="margin-top:30px">Published cars</h2><div id="carsList">Loading cars…</div></div>
 </section></div>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script><script src="firebase-config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script><script src="firebase-config.js"></script>
 <script>
 const ADMIN_UID='GH45klnm5ddK3fg4ljrkfGdKt9O2';const $=id=>document.getElementById(id);let stopEnquiries=null,stopCars=null;
 function msg(el,text,kind='muted'){el.textContent=text;el.className=kind}
@@ -29,28 +29,23 @@ $('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginBt
 $('logout').onclick=()=>window.autoHubAuth.signOut();
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));$('enquiriesTab').classList.toggle('hidden',b.dataset.tab!=='enquiries');$('carsTab').classList.toggle('hidden',b.dataset.tab!=='cars')});
 function loadEnquiries(){if(stopEnquiries)stopEnquiries();stopEnquiries=window.autoHubDb.collection('sell_requests').orderBy('createdAt','desc').onSnapshot(s=>{const root=$('enquiriesList');if(s.empty){root.innerHTML='<p class="muted">No sell enquiries yet.</p>';return}root.innerHTML='';s.forEach(d=>{const x=d.data(),el=document.createElement('div');el.className='item';el.innerHTML='<div class="row"><h3>'+escapeHtml(x.brand)+' '+escapeHtml(x.model)+' · '+escapeHtml(x.year)+'</h3><span class="pill">'+escapeHtml(x.status||'pending')+'</span></div><p>'+escapeHtml(x.name)+' · '+escapeHtml(x.mobile)+' · '+escapeHtml(x.city)+'</p><p class="muted">KM: '+escapeHtml(x.kilometres)+' · Expected: ₹'+escapeHtml(x.expectedPrice)+'</p><p>'+escapeHtml(x.photoLinksAndDetails||'No extra details')+'</p>';root.appendChild(el)})},e=>{root.innerHTML='<p class="error">Could not load enquiries: '+escapeHtml(e.message)+'</p>'})}
-function loadCars(){if(stopCars)stopCars();stopCars=window.autoHubDb.collection('cars').orderBy('createdAt','desc').onSnapshot(s=>{const root=$('carsList');if(s.empty){root.innerHTML='<p class="muted">No cars published yet.</p>';return}root.innerHTML='';s.forEach(d=>{const x=d.data(),el=document.createElement('div');el.className='item';const pics=x.imageUrls||[];el.innerHTML='<div class="row"><h3>'+escapeHtml(x.brand)+' '+escapeHtml(x.model)+'</h3><span class="pill">'+escapeHtml(x.status||'published')+'</span></div><p class="muted">'+escapeHtml(x.year)+' · '+escapeHtml(x.city)+' · '+escapeHtml(x.kilometres)+' km · ₹'+Number(x.price||0).toLocaleString('en-IN')+'</p>'+(pics.length?'<div class="row" style="justify-content:flex-start">'+pics.map(url=>'<img src="'+escapeHtml(url)+'" alt="Car photo" style="width:75px;height:58px;object-fit:cover;border-radius:8px">').join('')+'</div>':'');root.appendChild(el)})},e=>{$('carsList').textContent='Could not load cars: '+e.message})}
-$('carPhotos').addEventListener('change',e=>{const files=[...e.target.files];if(files.length>10||files.some(f=>!f.type.startsWith('image/')||f.size>5*1024*1024)){msg($('carMessage'),'Choose up to 10 image files, each no larger than 5 MB.','error');e.target.value='';$('photoPreview').innerHTML='';return;}$('photoPreview').innerHTML='';files.forEach(file=>{const img=document.createElement('img');img.src=URL.createObjectURL(file);img.style='width:65px;height:55px;object-fit:cover;border-radius:8px';$('photoPreview').appendChild(img);});});
+function loadCars(){if(stopCars)stopCars();stopCars=window.autoHubDb.collection('cars').orderBy('createdAt','desc').onSnapshot(s=>{const root=$('carsList');if(s.empty){root.innerHTML='<p class="muted">No cars published yet.</p>';return}root.innerHTML='';s.forEach(d=>{const x=d.data(),el=document.createElement('div');el.className='item';const pics=x.imageUrls||((x.imageUrl)?[x.imageUrl]:[]);el.innerHTML='<div class="row"><h3>'+escapeHtml(x.brand)+' '+escapeHtml(x.model)+'</h3><span class="pill">'+escapeHtml(x.status||'published')+'</span></div><p class="muted">'+escapeHtml(x.year)+' · '+escapeHtml(x.city)+' · '+escapeHtml(x.kilometres)+' km · ₹'+Number(x.price||0).toLocaleString('en-IN')+'</p>'+(pics.length?'<div class="row" style="justify-content:flex-start">'+pics.map(url=>'<img src="'+escapeHtml(url)+'" alt="Car photo" style="width:75px;height:58px;object-fit:cover;border-radius:8px">').join('')+'</div>':'');root.appendChild(el)})},e=>{$('carsList').textContent='Could not load cars: '+e.message})}
 $('carForm').addEventListener('submit',async e=>{
- e.preventDefault();const f=e.currentTarget,d=Object.fromEntries(new FormData(f).entries()),b=$('publishBtn'),files=[...$('carPhotos').files];
- if(files.length>10||files.some(file=>!file.type.startsWith('image/')||file.size>5*1024*1024)){msg($('carMessage'),'Select up to 10 image files, each no larger than 5 MB.','error');return;}
- b.disabled=true;msg($('carMessage'),'Uploading photos and publishing car…');
+ e.preventDefault();const f=e.currentTarget,d=Object.fromEntries(new FormData(f).entries()),b=$('publishBtn');
+ const imageUrls=String(d.imageUrls||'').split(/[\\n,]+/).map(x=>x.trim()).filter(Boolean);
+ if(imageUrls.length>10){msg($('carMessage'),'Add no more than 10 photo URLs.','error');return;}
+ if(imageUrls.some(url=>{try{const u=new URL(url);return u.protocol!=='https:';}catch(_){return true;}})){msg($('carMessage'),'Each photo link must be a valid HTTPS URL.','error');return;}
+ b.disabled=true;msg($('carMessage'),'Publishing car listing…');
  try{
-  const imageUrls=[];
-  for(let i=0;i<files.length;i++){
-   const file=files[i],safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
-   const ref=window.autoHubStorage.ref('car-photos/'+Date.now()+'-'+i+'-'+safeName);
-   const snap=await ref.put(file,{contentType:file.type});imageUrls.push(await snap.ref.getDownloadURL());
-  }
-  if(d.imageUrl.trim())imageUrls.unshift(d.imageUrl.trim());
   await window.autoHubDb.collection('cars').add({
    brand:d.brand.trim(),model:d.model.trim(),year:Number(d.year),price:Number(d.price),kilometres:Number(d.km),
-   city:d.city.trim(),registrationState:d.registrationState.trim(),ownership:d.ownership,
-   bodyType:d.bodyType,fuel:d.fuel,transmission:d.transmission,colour:d.colour.trim(),
-   insurance:d.insurance,insuranceValidTill:d.insuranceValidTill||'',imageUrl:imageUrls[0]||'',imageUrls,
-   description:d.description.trim(),status:'published',createdAt:firebase.firestore.FieldValue.serverTimestamp()
+   city:d.city.trim(),registrationState:(d.registrationState||'').trim(),ownership:d.ownership||'',
+   bodyType:d.bodyType,fuel:d.fuel,transmission:d.transmission,colour:(d.colour||'').trim(),
+   insurance:d.insurance||'',insuranceValidTill:d.insuranceValidTill||'',
+   imageUrl:imageUrls[0]||'',imageUrls,
+   description:(d.description||'').trim(),status:'published',createdAt:firebase.firestore.FieldValue.serverTimestamp()
   });
-  f.reset();$('photoPreview').innerHTML='';msg($('carMessage'),'Car published successfully with '+files.length+' uploaded photo(s).','success');
+  f.reset();msg($('carMessage'),'Car published successfully. '+imageUrls.length+' photo URL(s) saved.','success');
  }catch(err){console.error('Car publish failed',err);msg($('carMessage'),'Could not publish: '+err.message,'error')}
  finally{b.disabled=false}
 });
