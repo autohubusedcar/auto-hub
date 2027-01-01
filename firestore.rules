@@ -1,73 +1,49 @@
 rules_version = '2';
 service cloud.firestore {
-  match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
-    function isAdmin() {
-      return signedIn() && request.auth.uid == "GH45klnm5ddK3fg4ljrkfGdKt9O2";
-    }
-
-    // Public website visitors may submit a validated sell-car enquiry.
-    // Only the admin can read, update, or delete enquiries.
-    match /sell_requests/{requestId} {
-      allow create: if
-        request.resource.data.keys().hasAll([
-          'name','mobile','brand','model','year','kilometres',
-          'expectedPrice','city','status','source','createdAt'
-        ]) &&
-        request.resource.data.name is string &&
-        request.resource.data.name.size() >= 2 &&
-        request.resource.data.mobile is string &&
-        request.resource.data.mobile.matches('^[0-9]{10}$') &&
-        request.resource.data.brand is string &&
-        request.resource.data.model is string &&
-        request.resource.data.year is int &&
-        request.resource.data.kilometres is int &&
-        request.resource.data.expectedPrice is int &&
-        request.resource.data.city is string &&
-        request.resource.data.status == 'pending' &&
-        request.resource.data.source == 'website';
-      allow read, update, delete: if isAdmin();
-    }
-
-    // Public visitors can only view listings explicitly published by admin.
-    match /cars/{carId} {
-      allow read: if resource.data.status == 'published' || isAdmin();
-      allow create, update, delete: if isAdmin();
-    }
-
-    // Customer profile: customers cannot grant themselves admin privileges.
-    match /users/{userId} {
-      allow read: if signedIn() && (request.auth.uid == userId || isAdmin());
-      allow create: if signedIn() && request.auth.uid == userId &&
-        request.resource.data.role == 'customer';
-      allow update: if signedIn() && request.auth.uid == userId &&
-        request.resource.data.role == resource.data.role &&
-        resource.data.role != 'admin';
-      allow delete: if isAdmin();
-    }
-
-    // Authenticated customers can create bookings for themselves.
-    match /ocb_bookings/{bookingId} {
-      allow create: if signedIn() &&
-        request.resource.data.customerUid == request.auth.uid &&
-        request.resource.data.status == 'pending';
-      allow read: if isAdmin() ||
-        (signedIn() && resource.data.customerUid == request.auth.uid);
-      allow update, delete: if isAdmin();
-    }
-
-    // Bid creation is tied to the signed-in customer. Admin controls moderation.
-    match /bids/{bidId} {
-      allow create: if signedIn() &&
-        request.resource.data.customerUid == request.auth.uid &&
-        request.resource.data.amount is number;
-      allow read: if isAdmin() ||
-        (signedIn() && resource.data.customerUid == request.auth.uid);
-      allow update, delete: if isAdmin();
-    }
-
-    match /{document=**} {
-      allow read, write: if false;
-    }
+ match /databases/{database}/documents {
+  function signedIn(){return request.auth != null;}
+  function isAdmin(){return signedIn() && request.auth.uid == "GH45klnm5ddK3fg4ljrkfGdKt9O2";}
+  match /sell_requests/{requestId} {
+   allow create: if request.resource.data.keys().hasAll(['name','mobile','brand','model','year','kilometres','expectedPrice','city','status','source','createdAt']) &&
+    request.resource.data.name is string && request.resource.data.name.size()>=2 &&
+    request.resource.data.mobile is string && request.resource.data.mobile.matches('^[0-9]{10}$') &&
+    request.resource.data.brand is string && request.resource.data.model is string &&
+    request.resource.data.year is int && request.resource.data.kilometres is int &&
+    request.resource.data.expectedPrice is int && request.resource.data.city is string &&
+    request.resource.data.status=='pending' && request.resource.data.source=='website';
+   allow read,update,delete: if isAdmin();
   }
+  match /cars/{carId} {
+   allow read: if resource.data.status=='published' || isAdmin();
+   allow create,update,delete: if isAdmin();
+  }
+  match /users/{userId} {
+   allow read: if signedIn() && (request.auth.uid==userId || isAdmin());
+   allow create: if signedIn() && request.auth.uid==userId && request.resource.data.role=='customer';
+   allow update: if signedIn() && request.auth.uid==userId && request.resource.data.role==resource.data.role && resource.data.role!='admin';
+   allow delete: if isAdmin();
+   match /my_cars/{carId} {
+    allow read: if signedIn() && (request.auth.uid==userId || isAdmin());
+    allow write: if false;
+   }
+  }
+  match /auctions/{auctionId} {
+   allow read: if resource.data.status=='live' || (signedIn() && (isAdmin() || resource.data.winnerUid==request.auth.uid));
+   allow create,update,delete: if isAdmin();
+   match /bids/{bidId} {
+    allow read: if signedIn();
+    allow write: if false;
+   }
+  }
+  match /ocb_bookings/{bookingId} {
+   allow create: if signedIn() && request.resource.data.customerUid==request.auth.uid && request.resource.data.status=='pending';
+   allow read: if isAdmin() || (signedIn() && resource.data.customerUid==request.auth.uid);
+   allow update,delete: if isAdmin();
+  }
+  match /bids/{bidId} {
+   allow read: if isAdmin() || (signedIn() && resource.data.customerUid==request.auth.uid);
+   allow write: if false;
+  }
+  match /{document=**} {allow read,write: if false;}
+ }
 }
