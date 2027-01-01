@@ -28,7 +28,7 @@ service cloud.firestore {
    }
   }
   match /auctions/{auctionId} {
-   allow read: if resource.data.status=='live' || (signedIn() && (isAdmin() || resource.data.winnerUid==request.auth.uid));
+   allow read: if resource.data.status in ['live','ocb'] || (signedIn() && (isAdmin() || resource.data.winnerUid==request.auth.uid));
    allow create,update,delete: if isAdmin();
    match /bids/{bidId} {
     allow read: if signedIn();
