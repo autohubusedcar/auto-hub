@@ -5,7 +5,7 @@
 </style></head><body>
 <div class="top"><b>Auto Hub · Admin Panel</b><a href="index.html" style="color:#cbd5e1">View website ↗</a></div>
 <div class="wrap">
-<section id="login" class="card" style="max-width:430px;margin:55px auto"><h2>Administrator sign in</h2><p class="muted">Use the authorised Auto Hub administrator account.</p><form id="loginForm"><p><label>Email</label><input id="email" type="email" autocomplete="username" required value="Himanshu.sharma739@gmail.com"></p><p><label>Password</label><input id="password" type="password" autocomplete="current-password" required></p><button id="loginBtn">Sign in</button><p id="loginMessage" class="muted"></p></form></section>
+<section id="login" class="card" style="max-width:430px;margin:55px auto"><h2>Administrator sign in</h2><p class="muted">Use the authorised Auto Hub administrator account.</p><form id="loginForm"><p><label>Email</label><input id="email" type="email" autocomplete="username" required value="Himanshu.sharma739@gmail.com"></p><p><label>Password</label><input id="password" type="password" autocomplete="current-password" required></p><button id="loginBtn" type="button">Sign in</button><p id="loginMessage" class="muted"></p></form></section>
 <section id="panel" class="hidden">
 <div class="row"><div><h1 style="margin:0">Dashboard</h1><p class="muted" id="adminEmail"></p></div><button class="secondary" id="logout">Log out</button></div>
 <div class="tabs"><button class="active" data-tab="enquiries">Sell enquiries</button><button data-tab="cars">Add car listing</button></div>
@@ -24,8 +24,21 @@
 const ADMIN_UID='GH45klnm5ddK3fg4ljrkfGdKt9O2';const $=id=>document.getElementById(id);let stopEnquiries=null,stopCars=null;
 function msg(el,text,kind='muted'){el.textContent=text;el.className=kind}
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-window.autoHubAuth.onAuthStateChanged(user=>{if(!user){$('login').classList.remove('hidden');$('panel').classList.add('hidden');return}if(user.uid!==ADMIN_UID){window.autoHubAuth.signOut();msg($('loginMessage'),'This account is not authorised as Auto Hub admin.','error');return}$('login').classList.add('hidden');$('panel').classList.remove('hidden');$('adminEmail').textContent=user.email||'Administrator';loadEnquiries();loadCars()});
-$('loginForm').addEventListener('submit',async e=>{e.preventDefault();$('loginBtn').disabled=true;msg($('loginMessage'),'Signing in…');try{await window.autoHubAuth.signInWithEmailAndPassword($('email').value.trim(),$('password').value)}catch(err){msg($('loginMessage'),err.message,'error')}finally{$('loginBtn').disabled=false}});
+window.autoHubAuth.onAuthStateChanged(user=>{
+ if(!user){$('login').classList.remove('hidden');$('panel').classList.add('hidden');return;}
+ if(user.uid!==ADMIN_UID){window.autoHubAuth.signOut().catch(console.error);$('login').classList.remove('hidden');$('panel').classList.add('hidden');msg($('loginMessage'),'This account is not authorised as Auto Hub admin.','error');return;}
+ $('login').classList.add('hidden');$('panel').classList.remove('hidden');$('adminEmail').textContent=user.email||'Administrator';loadEnquiries();loadCars();
+},err=>{console.error('Auth state error',err);$('login').classList.remove('hidden');msg($('loginMessage'),'Firebase sign-in error: '+(err.message||'Please refresh and try again.'),'error');});
+async function performAdminLogin(){
+ const email=$('email').value.trim(),password=$('password').value;
+ if(!email||!password){msg($('loginMessage'),'Enter your email and password.','error');return;}
+ const b=$('loginBtn');b.disabled=true;msg($('loginMessage'),'Connecting to Firebase…');
+ try{await window.autoHubAuth.signInWithEmailAndPassword(email,password);msg($('loginMessage'),'Login successful. Opening dashboard…','success');}
+ catch(err){console.error('Admin sign-in failed',err);const messages={'auth/invalid-credential':'Email or password is incorrect.','auth/user-not-found':'No Firebase user found for this email.','auth/wrong-password':'Incorrect password.','auth/too-many-requests':'Too many attempts. Wait a few minutes and try again.','auth/network-request-failed':'Network problem. Check internet and try again.','auth/unauthorized-domain':'This website domain is not authorised in Firebase Authentication settings.'};msg($('loginMessage'),messages[err.code]||(err.code||'Login error')+': '+err.message,'error');}
+ finally{b.disabled=false;}
+}
+$('loginBtn').addEventListener('click',performAdminLogin);
+$('loginForm').addEventListener('submit',e=>{e.preventDefault();performAdminLogin();});
 $('logout').onclick=()=>window.autoHubAuth.signOut();
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));$('enquiriesTab').classList.toggle('hidden',b.dataset.tab!=='enquiries');$('carsTab').classList.toggle('hidden',b.dataset.tab!=='cars')});
 function loadEnquiries(){if(stopEnquiries)stopEnquiries();stopEnquiries=window.autoHubDb.collection('sell_requests').orderBy('createdAt','desc').onSnapshot(s=>{const root=$('enquiriesList');if(s.empty){root.innerHTML='<p class="muted">No sell enquiries yet.</p>';return}root.innerHTML='';s.forEach(d=>{const x=d.data(),el=document.createElement('div');el.className='item';el.innerHTML='<div class="row"><h3>'+escapeHtml(x.brand)+' '+escapeHtml(x.model)+' · '+escapeHtml(x.year)+'</h3><span class="pill">'+escapeHtml(x.status||'pending')+'</span></div><p>'+escapeHtml(x.name)+' · '+escapeHtml(x.mobile)+' · '+escapeHtml(x.city)+'</p><p class="muted">KM: '+escapeHtml(x.kilometres)+' · Expected: ₹'+escapeHtml(x.expectedPrice)+'</p><p>'+escapeHtml(x.photoLinksAndDetails||'No extra details')+'</p>';root.appendChild(el)})},e=>{root.innerHTML='<p class="error">Could not load enquiries: '+escapeHtml(e.message)+'</p>'})}
