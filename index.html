@@ -47,19 +47,40 @@ footer{background:#0b1220;color:#fff;padding:48px 0 22px}.footer-grid{display:gr
 <div><label class="hint">Car brand *</label><input required name="brand" placeholder="e.g. Maruti Suzuki"></div><div><label class="hint">Model *</label><input required name="model" placeholder="e.g. Swift VXI"></div>
 <div><label class="hint">Registration year *</label><input required name="year" type="number" min="1980" max="2027" placeholder="e.g. 2021"></div><div><label class="hint">Kilometres driven *</label><input required name="km" type="number" min="0" placeholder="e.g. 42000"></div>
 <div><label class="hint">Expected price (₹) *</label><input required name="price" type="number" min="0" placeholder="e.g. 550000"></div><div><label class="hint">City *</label><input required name="city" placeholder="Your city"></div>
-<div class="wide"><label class="hint">Photo links / car details</label><textarea name="photos" placeholder="Add photo links or mention condition, fuel type, ownership etc."></textarea><div class="hint">Photo upload and secure enquiry submission will be connected with the separate Auto Hub Firebase project.</div></div>
+<div class="wide"><label class="hint">Photo links / car details</label><textarea name="photos" placeholder="Add photo links or mention condition, fuel type, ownership etc."></textarea><div class="hint">Your enquiry is sent to the separate Auto Hub Firebase project for admin review. Photo uploads will be enabled in the next setup step.</div></div>
 </div><button class="btn primary" type="submit">Submit Sell Enquiry&nbsp; →</button></form></div></div></section>
 <section class="trust"><div class="wrap trust-row"><div class="trust-item"><strong>India-wide</strong><span>Car discovery across cities</span></div><div class="trust-item"><strong>Admin verified</strong><span>Listings published after review</span></div><div class="trust-item"><strong>Customer first</strong><span>Clear and guided buying journey</span></div></div></section>
 </main>
 <footer><div class="wrap"><div class="footer-grid"><div><a class="brand" href="#"><span class="brandmark">A</span><span style="color:white">Auto <span>Hub</span></span></a><p>Your trusted destination to discover, buy and sell cars. Explore a smarter car marketplace built around transparency and convenience.</p></div><div><h4>Explore</h4><a href="#cars">Buy a Car</a><a href="#auction">Live Auction</a><a href="#services">OCB Booking</a><a href="#services">Touch & Buy</a></div><div><h4>Quick links</h4><a href="#sell">Sell Your Car</a><a href="#" onclick="openLogin();return false">Customer Login</a><a href="#" onclick="toast('Contact details will be added by admin.');return false">Contact Auto Hub</a></div></div><div class="copyright">© <span id="year"></span> Auto Hub. All rights reserved.</div></div></footer>
 <div class="modal" id="loginModal" role="dialog" aria-modal="true" aria-labelledby="loginTitle"><div class="modal-card"><button class="close" aria-label="Close" onclick="closeLogin()">×</button><h2 id="loginTitle">Welcome to Auto Hub</h2><p id="loginSubtitle">Sign in to access your customer account.</p><form id="loginForm"><input type="tel" required pattern="[0-9]{10}" maxlength="10" placeholder="Mobile number"><input type="password" required minlength="6" placeholder="Password"><button class="btn primary" type="submit">Continue</button></form><div class="notice">Login and account security will be connected to the separate Auto Hub Firebase project before launch. Browsing and Sell Your Car enquiries remain available without login.</div></div></div>
 <div class="toast" id="toast"></div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
 <script>
 const modal=document.getElementById('loginModal');function openLogin(label){modal.classList.add('open');document.getElementById('loginSubtitle').textContent=label?'Sign in to continue to '+label+'.':'Sign in to access your customer account.'}function closeLogin(){modal.classList.remove('open')}modal.addEventListener('click',e=>{if(e.target===modal)closeLogin()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLogin()});
 let toastTimer;function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),3000)}
 document.getElementById('year').textContent=new Date().getFullYear();
 document.getElementById('searchForm').addEventListener('submit',e=>{e.preventDefault();toast('Search will show verified cars once listings are published by admin.')});
-document.getElementById('sellForm').addEventListener('submit',e=>{e.preventDefault();toast('Form preview ready. Firebase connection is required to securely submit this enquiry.');});
+document.getElementById('sellForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const form=e.currentTarget, data=Object.fromEntries(new FormData(form).entries());
+ const submit=form.querySelector('button[type="submit"]');
+ if(!window.autoHubDb){toast('Firebase connection could not start. Please refresh and try again.');return;}
+ submit.disabled=true;submit.textContent='Submitting…';
+ try{
+  await window.autoHubDb.collection('sell_requests').add({
+   name:String(data.name||'').trim(),mobile:String(data.mobile||'').trim(),
+   brand:String(data.brand||'').trim(),model:String(data.model||'').trim(),
+   year:Number(data.year),kilometres:Number(data.km),expectedPrice:Number(data.price),
+   city:String(data.city||'').trim(),photoLinksAndDetails:String(data.photos||'').trim(),
+   status:'pending',source:'website',createdAt:firebase.firestore.FieldValue.serverTimestamp()
+  });
+  form.reset();toast('Your car enquiry has been submitted. Auto Hub will contact you after review.');
+ }catch(err){console.error('Sell enquiry error:',err);toast('Could not submit yet. Please try again later or contact Auto Hub.');}
+ finally{submit.disabled=false;submit.textContent='Submit Sell Enquiry →';}
+});
 document.getElementById('loginForm').addEventListener('submit',e=>{e.preventDefault();toast('Customer login will be enabled after Firebase setup.');});
 </script>
 </body></html>
