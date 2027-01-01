@@ -13,5 +13,4 @@ if (!firebase.apps.length) {
   firebase.initializeApp(window.AUTOHUB_FIREBASE_CONFIG);
 }
 window.autoHubDb = firebase.firestore();
-window.autoHubStorage = firebase.storage();
 window.autoHubAuth = firebase.auth();
