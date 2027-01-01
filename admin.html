@@ -8,8 +8,9 @@
 <section id="login" class="card" style="max-width:430px;margin:55px auto"><h2>Administrator sign in</h2><p class="muted">Use the authorised Auto Hub administrator account.</p><form id="loginForm"><p><label>Email</label><input id="email" type="email" autocomplete="username" required value="Himanshu.sharma739@gmail.com"></p><p><label>Password</label><input id="password" type="password" autocomplete="current-password" required></p><button id="loginBtn" type="button">Sign in</button><p id="loginMessage" class="muted"></p></form></section>
 <section id="panel" class="hidden">
 <div class="row"><div><h1 style="margin:0">Dashboard</h1><p class="muted" id="adminEmail"></p></div><button class="secondary" id="logout">Log out</button></div>
-<div class="tabs"><button class="active" data-tab="enquiries">Sell enquiries</button><button data-tab="cars">Add car listing</button></div>
+<div class="tabs"><button class="active" data-tab="enquiries">Sell enquiries</button><button data-tab="cars">Add car listing</button><button data-tab="auctions">Auctions / OCB</button></div>
 <div id="enquiriesTab" class="card"><h2>Sell Your Car enquiries</h2><p class="muted">New enquiries are private and visible only to the administrator.</p><div id="enquiriesList">Loading enquiries…</div></div>
+<div id="auctionsTab" class="card hidden"><h2>Publish in OCB or Live Auction</h2><p class="muted">Choose a published car, starting bid and auction duration. Live bidding requires deployed Firebase Cloud Functions.</p><form id="auctionForm"><div class="grid"><div class="wide"><label>Published car *</label><select id="auctionCar" required><option value="">Select a published car</option></select></div><div><label>Starting bid (₹) *</label><input id="auctionStart" type="number" min="1" step="1" required placeholder="10000"></div><div><label>Duration</label><select id="auctionDuration"><option value="30">30 minutes</option></select></div><div><label>Publish type</label><select id="auctionType"><option value="live">Live Auction</option><option value="ocb">OCB</option></select></div></div><button type="submit" style="margin-top:14px">Publish Auction</button><span id="auctionMessage" class="muted" style="margin-left:10px"></span></form><h2 style="margin-top:28px">Active and recent auctions</h2><div id="auctionsList">Loading auctions…</div></div>
 <div id="carsTab" class="card hidden"><h2>Publish a car</h2><p class="muted">Only approved listings entered here will appear on the public website.</p>
 <form id="carForm"><div class="grid">
 <div><label>Brand *</label><input name="brand" required placeholder="Hyundai"></div><div><label>Model / Variant *</label><input name="model" required placeholder="Creta SX"></div><div><label>Year *</label><input name="year" required type="number" min="1980" max="2027"></div>
@@ -27,7 +28,7 @@ function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;',
 window.autoHubAuth.onAuthStateChanged(user=>{
  if(!user){$('login').classList.remove('hidden');$('panel').classList.add('hidden');return;}
  if(user.uid!==ADMIN_UID){window.autoHubAuth.signOut().catch(console.error);$('login').classList.remove('hidden');$('panel').classList.add('hidden');msg($('loginMessage'),'This account is not authorised as Auto Hub admin.','error');return;}
- $('login').classList.add('hidden');$('panel').classList.remove('hidden');$('adminEmail').textContent=user.email||'Administrator';loadEnquiries();loadCars();
+ $('login').classList.add('hidden');$('panel').classList.remove('hidden');$('adminEmail').textContent=user.email||'Administrator';loadEnquiries();loadCars();loadAuctionCarChoices();loadAuctions();
 },err=>{console.error('Auth state error',err);$('login').classList.remove('hidden');msg($('loginMessage'),'Firebase sign-in error: '+(err.message||'Please refresh and try again.'),'error');});
 async function performAdminLogin(){
  const email=$('email').value.trim(),password=$('password').value;
@@ -40,7 +41,7 @@ async function performAdminLogin(){
 $('loginBtn').addEventListener('click',performAdminLogin);
 $('loginForm').addEventListener('submit',e=>{e.preventDefault();performAdminLogin();});
 $('logout').onclick=()=>window.autoHubAuth.signOut();
-document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));$('enquiriesTab').classList.toggle('hidden',b.dataset.tab!=='enquiries');$('carsTab').classList.toggle('hidden',b.dataset.tab!=='cars')});
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));$('enquiriesTab').classList.toggle('hidden',b.dataset.tab!=='enquiries');$('carsTab').classList.toggle('hidden',b.dataset.tab!=='cars');$('auctionsTab').classList.toggle('hidden',b.dataset.tab!=='auctions')});
 function loadEnquiries(){if(stopEnquiries)stopEnquiries();stopEnquiries=window.autoHubDb.collection('sell_requests').orderBy('createdAt','desc').onSnapshot(s=>{const root=$('enquiriesList');if(s.empty){root.innerHTML='<p class="muted">No sell enquiries yet.</p>';return}root.innerHTML='';s.forEach(d=>{const x=d.data(),el=document.createElement('div');el.className='item';el.innerHTML='<div class="row"><h3>'+escapeHtml(x.brand)+' '+escapeHtml(x.model)+' · '+escapeHtml(x.year)+'</h3><span class="pill">'+escapeHtml(x.status||'pending')+'</span></div><p>'+escapeHtml(x.name)+' · '+escapeHtml(x.mobile)+' · '+escapeHtml(x.city)+'</p><p class="muted">KM: '+escapeHtml(x.kilometres)+' · Expected: ₹'+escapeHtml(x.expectedPrice)+'</p><p>'+escapeHtml(x.photoLinksAndDetails||'No extra details')+'</p>';root.appendChild(el)})},e=>{root.innerHTML='<p class="error">Could not load enquiries: '+escapeHtml(e.message)+'</p>'})}
 let editingCarId=null;
 function setCarFormValue(name,value){const field=$('carForm').elements.namedItem(name);if(field)field.value=value??'';}
@@ -55,6 +56,34 @@ function editCar(id,x){
  msg($('carMessage'),'Editing '+(x.brand||'')+' '+(x.model||'')+'. Update details and save.','success');
  $('carForm').scrollIntoView({behavior:'smooth',block:'start'});
 }
+let stopAuctions=null;
+function loadAuctionCarChoices(){
+ window.autoHubDb.collection('cars').where('status','==','published').onSnapshot(s=>{
+  const select=$('auctionCar'),chosen=select.value;select.innerHTML='<option value="">Select a published car</option>';
+  s.forEach(d=>{const x=d.data(),o=document.createElement('option');o.value=d.id;o.textContent=(x.year||'')+' '+(x.brand||'')+' '+(x.model||'');o.dataset.car=JSON.stringify({brand:x.brand||'',model:x.model||'',year:x.year||null,imageUrl:(x.imageUrls&&x.imageUrls[0])||x.imageUrl||''});select.appendChild(o);});
+  if(chosen)select.value=chosen;
+ });
+}
+function loadAuctions(){
+ if(stopAuctions)stopAuctions();
+ stopAuctions=window.autoHubDb.collection('auctions').orderBy('createdAt','desc').limit(50).onSnapshot(s=>{
+  const root=$('auctionsList');root.innerHTML='';
+  if(s.empty){root.innerHTML='<p class="muted">No auctions created yet.</p>';return;}
+  s.forEach(d=>{const x=d.data(),el=document.createElement('div');el.className='item';el.innerHTML='<div class="row"><h3>'+escapeHtml(x.brand||'')+' '+escapeHtml(x.model||'')+'</h3><span class="pill">'+escapeHtml(x.status||'')+'</span></div><p>Type: '+escapeHtml(x.type||'live')+' · Start: ₹'+Number(x.startingBid||0).toLocaleString('en-IN')+' · Current: ₹'+Number(x.currentBid||x.startingBid||0).toLocaleString('en-IN')+'</p><p class="muted">'+(x.endAt&&x.endAt.toDate?('Ends: '+x.endAt.toDate().toLocaleString()):'No end time')+' · Bids: '+Number(x.bidCount||0)+'</p>';root.appendChild(el);});
+ },e=>{$('auctionsList').textContent='Could not load auctions: '+e.message;});
+}
+$('auctionForm').addEventListener('submit',async e=>{
+ e.preventDefault();const select=$('auctionCar'),option=select.options[select.selectedIndex],carId=select.value,start=Number($('auctionStart').value),type=$('auctionType').value;
+ if(!carId||!option||!option.dataset.car||!Number.isSafeInteger(start)||start<1){msg($('auctionMessage'),'Select a car and enter a valid starting bid.','error');return;}
+ const car=JSON.parse(option.dataset.car),button=e.currentTarget.querySelector('button[type=submit]');button.disabled=true;msg($('auctionMessage'),'Publishing…');
+ try{
+  const now=Date.now(),data={...car,carId,type,status:type==='live'?'live':'ocb',startingBid:start,currentBid:start,bidCount:0,createdAt:firebase.firestore.FieldValue.serverTimestamp(),createdBy:window.autoHubAuth.currentUser.uid};
+  if(type==='live'){data.startAt=firebase.firestore.Timestamp.fromMillis(now);data.endAt=firebase.firestore.Timestamp.fromMillis(now+30*60*1000);}
+  await window.autoHubDb.collection('auctions').add(data);
+  msg($('auctionMessage'),type==='live'?'Live auction published for 30 minutes.':'Car published in OCB.','success');e.currentTarget.reset();
+ }catch(err){console.error(err);msg($('auctionMessage'),'Could not publish: '+err.message,'error');}
+ finally{button.disabled=false;}
+});
 function loadCars(){
  if(stopCars)stopCars();
  stopCars=window.autoHubDb.collection('cars').orderBy('createdAt','desc').onSnapshot(s=>{
