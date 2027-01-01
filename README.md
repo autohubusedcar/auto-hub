@@ -1,41 +1,42 @@
 # Auto Hub
 
-Separate Auto Hub Used Car website project. This repository is not connected to Aditya Jewellers.
+Separate Auto Hub Used Car website project. Not connected to Aditya Jewellers.
 
 ## Implemented
-- Responsive public homepage in `index.html`.
-- Separate Firebase web app configuration in `firebase-config.js`.
-- Sell Your Car enquiry form writes validated enquiry data to Firestore collection `sell_requests`.
-- Public homepage reads only published cars from Firestore collection `cars`.
-- Admin dashboard in `admin.html`: administrator sign-in, private sell enquiry list, and publish-car form.
-- Initial Firestore security rules in `firestore.rules` and Firebase CLI config in `firebase.json`.
+- Responsive public homepage.
+- Firebase Auth and Firestore integration.
+- Admin dashboard with sell enquiries and car publishing.
+- Expanded car listing fields: brand, model, year, price, kilometres, city, registration state, ownership, body type, fuel, transmission, colour, insurance and description.
+- Multi-photo car upload UI (up to 10 images, 5 MB each) using Firebase Storage.
+- Public published-car cards show listing details and WhatsApp enquiry.
+- Search filters for brand/model, body type and budget.
+- Firestore rules and Storage rules source files.
 
 ## Firebase project
 - Project ID: `auto-hub-f53c6`
-- Firebase Auth and Cloud Firestore must be enabled in the Firebase Console.
-- The administrator must already exist in Firebase Authentication and match the authorised admin UID configured in `admin.html` and `firestore.rules`.
+- Admin UID in rules: `GH45klnm5ddK3fg4ljrkfGdKt9O2`
+- Enable Firebase Authentication Email/Password.
+- Enable Firebase Storage in Firebase Console before uploading car photos.
 
-## Deploy Firestore rules
-The rules file is committed to GitHub but is not automatically deployed by GitHub Pages. In Firebase Console open **Firestore Database → Rules**, replace the editor contents with `firestore.rules`, then click **Publish**. Alternatively deploy with Firebase CLI after setting up a secure deployment identity.
+## Deploy rules
+- Firestore rules are deployed separately in Firebase Console.
+- Storage rules are in `storage.rules`. Open Firebase Console → Storage → Rules, paste the file contents and Publish. Storage must first be enabled.
+- `firebase.json` contains both Firestore and Storage rules paths for Firebase CLI deployment.
 
-## Current data collections
-- `cars`: admin-published car listings; public read only when status is `published`.
-- `sell_requests`: public validated submissions; admin-only read/update/delete.
-- `users`: customer profile rules scaffold.
-- `ocb_bookings`: authenticated customer booking rules scaffold.
-- `bids`: authenticated customer bid rules scaffold.
+## Current collections
+- `cars`: admin-published listings.
+- `sell_requests`: private sell-car enquiries, admin-only reads.
+- `users`, `ocb_bookings`, `bids`: initial rule scaffolds for upcoming workflows.
 
-## Business rules captured
-- Auto Hub supports own inventory and dealer cars across India; admin approval is required before publication.
-- Only admin creates/publishes public car listings.
-- Visitors can browse, view car details, use WhatsApp enquiry, and submit Sell Your Car enquiries without login.
-- Login is required for bidding, OCB booking, and full payment.
-- Sell-car enquiries are private and require admin review; submitting one does not publish a car.
-- Minimum bid increase: ₹2,000 up to ₹1,00,000; above ₹1,00,000 minimum increase is ₹3,000. A customer may bid any higher amount.
+## Business rules
+- Admin approval is required before a car appears publicly.
+- Sell-car form submissions are enquiries, not automatic listings.
+- Visitors can browse and send WhatsApp enquiries without login.
+- Login required for future bidding, OCB booking and full payment workflows.
+- Minimum bid increment: ₹2,000 up to ₹1,00,000; above ₹1,00,000 minimum increment ₹3,000.
 
 ## Not yet implemented
-- Customer registration/login flow (exact chosen credential method needs to be applied).
-- Live auction engine, bid validation and real-time bid display.
-- OCB booking workflow and payment-provider integration.
-- Firebase Storage photo upload and admin photo management.
-- Production testing and deployment of Firestore rules.
+- Customer registration/login and customer dashboard.
+- Live auction and server-enforced bidding logic.
+- OCB booking and payment-provider integration.
+- Production testing and full operational deployment.
